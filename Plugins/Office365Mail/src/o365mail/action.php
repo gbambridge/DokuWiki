@@ -50,7 +50,8 @@ class action_plugin_o365mail extends ActionPlugin
         try {
             $signIn = $helper->signIn();
             $token = $signIn->accessToken();
-            $mailbox = $helper->setting('sender') ?: $signIn->account();
+            $account = $signIn->account();
+            $mailbox = $helper->setting('sender') ?: $account;
             [$recipients, $mime] = $this->buildMessage($event->data, $mailbox);
 
             $sender = new SmtpSender(
@@ -58,7 +59,7 @@ class action_plugin_o365mail extends ActionPlugin
                 (int)$helper->setting('smtpport'),
                 parse_url(DOKU_URL, PHP_URL_HOST) ?: 'localhost'
             );
-            $refused = $sender->send($mailbox, $token, $recipients, $mime);
+            $refused = $sender->send($account, $mailbox, $token, $recipients, $mime);
             if ($refused) $this->report('some recipients were refused: ' . implode(', ', $refused));
             $ok = true;
         } catch (RuntimeException $e) {

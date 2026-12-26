@@ -14,11 +14,11 @@ class SmtpSender
     protected const TIMEOUT = 20;
 
     protected const HINTS = [
-        'SmtpClientAuthentication is disabled' => 'Authenticated SMTP is switched off for this mailbox or tenant.',
+        'SmtpClientAuthentication is disabled' => 'Authenticated SMTP is switched off for the connected account or the tenant.',
         'security defaults' => 'Blocked by the tenant\'s security defaults policy.',
-        'SendAsDenied' => 'The connected account is not allowed to send as this address.',
-        '5.7.3' => 'Office 365 refused the sign-in. Check that Authenticated SMTP is on for the mailbox and, for a '
-            . 'shared mailbox, that the connected account has access to it.',
+        'SendAsDenied' => 'The connected account needs "Send as" permission on the sending mailbox.',
+        '5.7.60' => 'The connected account needs "Send as" permission on the sending mailbox.',
+        '5.7.3' => 'Office 365 refused the sign-in. Check that Authenticated SMTP is on for the connected account.',
     ];
 
     /** @var resource */
@@ -29,13 +29,14 @@ class SmtpSender
     }
 
     /**
-     * @param string $mailbox mailbox to sign in to and send from
+     * @param string $account account to sign in as
+     * @param string $from address to send from; if it isn't the account's own, the account needs Send As permission
      * @param string $token OAuth access token
      * @param string[] $recipients bare addresses
      * @param string $mime complete message with CRLF line ends
      * @return string[] recipients the server refused, if it accepted at least one other
      */
-    public function send(string $mailbox, string $token, array $recipients, string $mime): array
+    public function send(string $account, string $from, string $token, array $recipients, string $mime): array
     {
         $this->connect();
         try {
@@ -47,8 +48,8 @@ class SmtpSender
                 throw new \RuntimeException("could not make a secure connection to $this->host");
             }
             $this->command("EHLO $this->helo", '250');
-            $this->authenticate($mailbox, $token);
-            $this->command("MAIL FROM:<$mailbox>", '250');
+            $this->authenticate($account, $token);
+            $this->command("MAIL FROM:<$from>", '250');
 
             $refused = [];
             foreach ($recipients as $recipient) {
@@ -89,10 +90,10 @@ class SmtpSender
         $this->socket = $socket;
     }
 
-    protected function authenticate(string $mailbox, string $token): void
+    protected function authenticate(string $account, string $token): void
     {
         $this->command('AUTH XOAUTH2', '334');
-        $reply = $this->command(base64_encode("user=$mailbox\1auth=Bearer $token\1\1"));
+        $reply = $this->command(base64_encode("user=$account\1auth=Bearer $token\1\1"));
         // some servers send details first and give the real answer after an empty line
         if (str_starts_with($reply, '334')) $reply = $this->command('');
         if (!str_starts_with($reply, '235')) {

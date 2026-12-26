@@ -9,11 +9,13 @@ One person with admin rights does this once. Ordinary wiki users never see it.
 | Choice | What to do |
 |---|---|
 | A normal mailbox, e.g. `wiki@yourdomain` | Connect as that account. It needs its own licence. |
-| A shared mailbox, e.g. `wiki@yourdomain` | Connect as a person who has access to it, then enter the shared address in **sender** (step 4). |
+| A shared mailbox, e.g. `wiki@yourdomain` | Connect as a person with a licensed account, give that person **Send as** permission on the shared mailbox (below), then enter the shared address in **sender** (step 4). |
 
 Avoid connecting a personal mailbox directly, because all wiki mail would come from it.
 
-In the Microsoft 365 admin centre, open the user, then **Mail > Manage email apps**, and make sure **Authenticated SMTP** is ticked.
+**For the account you will connect with:** in the Microsoft 365 admin centre, go to **Users > Active users**, open the account, then **Mail > Manage email apps**, and make sure **Authenticated SMTP** is ticked. A shared mailbox doesn't need this itself.
+
+**For a shared mailbox:** go to **Teams & groups > Shared mailboxes**, open it, choose its permissions, and add the person under **Send as**. "Read and manage" is not enough. Allow an hour or more for it to take effect.
 
 ## 2. Install the plugin
 
@@ -28,8 +30,8 @@ Then open **Admin > Office 365 mail** and copy the **Redirect URI** shown there.
 At <https://entra.microsoft.com>, go to **App registrations > New registration**.
 
 1. Name: `Wiki mail`. Account type: this organisation only (single tenant).
-2. Redirect URI: choose **Web** and paste the address from step 2. It must match exactly, including capitals.
-3. Select **Register**, then copy the **Application (client) ID** and **Directory (tenant) ID**.
+2. Select **Register**, then copy the **Application (client) ID** and **Directory (tenant) ID**.
+3. **Authentication > Add Redirect URI > Web**: paste the address from step 2 and select **Configure**. It must match exactly, including capitals.
 4. **API permissions > Add a permission > Microsoft Graph > Delegated permissions**: tick `SMTP.Send`, add it, then select **Grant admin consent**.
 5. **Certificates & secrets > New client secret**: copy the **Value** straight away. It is only shown once.
 
@@ -51,7 +53,9 @@ Put the secret's expiry date in your calendar. Mail stops when it expires.
 | AADSTS50011, on Microsoft's page | The redirect URI in Entra doesn't match the one on the plugin's page. |
 | Client secret is wrong | Use the secret's **Value**, not its Secret ID. |
 | Client secret has expired | Create a new one and paste it into the settings, then press **Reconnect**. |
-| Authenticated SMTP is switched off | See step 1. |
+| Authenticated SMTP is switched off | Turn it on for the **connected** account. See step 1. |
+| Needs "Send as" permission | See step 1. If the permission is new, wait and try again. |
+| Accepted, but never arrives | Look for a bounce message in the connected account. It may also mean **Send as** is missing. |
 | Blocked by security defaults | The tenant's policy is refusing SMTP. |
 | Wiki email has stopped | Press **Reconnect**. |
 
@@ -65,7 +69,7 @@ Failures are also written to DokuWiki's error log (**Admin > Log Viewer**).
 
 ## Security
 
-- The client secret is stored in `conf/local.php`, and the sign-in in `data/meta/_o365mail.php`. Anyone who can read the web server's files or backups could send mail as this mailbox. They could not read its mail.
+- The client secret is stored in `conf/local.php`, and the sign-in in `data/meta/_o365mail.php`. Anyone who can read the web server's files or backups could send mail as the connected account, and as the shared mailbox. They could not read its mail.
 - **Disconnect** deletes the wiki's copy. To cancel access completely, delete the client secret or the app registration in Entra.
 
 ## References

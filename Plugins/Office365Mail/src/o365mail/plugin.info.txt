@@ -1,7 +1,7 @@
 base   o365mail
-author Private plugin
-email  noreply@example.com
-date   2026-12-24
+author G Bambridge
+email  gbambridge+github@gmail.com
+date   2026-12-26
 name   Office 365 mail plugin
 desc   Send DokuWiki mail through Office 365 SMTP, connected with Microsoft's own sign-in page (OAuth)
-url    
+url    https://github.com/gbambridge/DokuWiki/tree/main/Plugins/Office365Mail
